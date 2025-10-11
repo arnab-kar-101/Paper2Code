@@ -1,0 +1,57 @@
+## config.yaml
+project:
+  name: "QuantDSL Python to Rust Translation"
+  description: "Translation of QuantDSL Python codebase to Rust with error diagnosis, type enhancement, and scenario validation"
+  version: "1.0.0"
+
+python:
+  version: "3.13"
+  testing_framework: "unittest"
+  test_discovery_cmd: "python -m unittest discover quantdsl.tests -v"
+
+rust:
+  version: "1.60+"
+  integration_tool: "PyO3"
+  target_architecture: "x86_64"
+
+translation:
+  error_diagnosis:
+    enabled: true
+    analysis_tools: ["unittest", "mypy"]
+  type_enhancement:
+    enabled: true
+    llm_assisted: true
+    inference_tools: ["mypy", "pyright"]
+  import_mapping:
+    enabled: true
+    analysis_tools: ["inspect", "ast", "networkx"]
+    heuristics_enabled: true
+  scenario_validation:
+    enabled: true
+    test_scenario: "interest_rate_swap"
+    comparison_tolerance: 1e-10
+
+development:
+  documentation:
+    type_annotations: true
+    developer_notes: true
+    mapping_heuristics: true
+  testing:
+    unit_tests: true
+    integration_tests: true
+    cross_platform_validation: true
+  deployment:
+    docker_support: false
+    git_tracking: true
+
+evaluation:
+  criteria:
+    - functionality_accuracy
+    - code_quality_design
+    - documentation_type_annotation
+    - innovation_problem_solving
+  metrics:
+    - test_coverage_percentage: 95
+    - numerical_consistency: 100
+    - performance_improvement: "Rust vs Python"
+    - safety_guarantees: "Memory safety, zero-cost abstractions"

@@ -1,0 +1,51 @@
+----------------------------------------
+[Required packages]
+- pytest>=6.2.5
+- mypy>=0.910
+- pyright>=1.1.258
+- networkx>=2.6.3
+- pygraphviz>=1.10
+- pyo3>=0.18.0
+- toml>=0.10.2
+
+----------------------------------------
+[Required Other language third-party packages]
+- rustc 1.60+
+- cargo 1.60+
+- python3.13
+- qwen-2.5-coder (for LLM assistance)
+
+----------------------------------------
+[Logic Analysis]
+- ['error_diagnosis.py', 'ErrorDiagnosis class with methods: __init__(python_path), run_tests(), analyze_errors(), fix_errors(). Depends on utils.py for command execution and file handling. Imports subprocess, unittest, os, sys.']
+- ['type_enhancer.py', 'TypeEnhancer class with methods: __init__(python_path), infer_types(), apply_annotations(), generate_notes(). Depends on utils.py for file I/O and mypy execution. Imports mypy.api, ast, inspect, os.']
+- ['import_mapper.py', 'ImportMapper class with methods: __init__(python_path), analyze_imports(), map_to_rust(), generate_heuristics(). Depends on utils.py for file traversal and inspect module usage. Imports inspect, ast, networkx, os.']
+- ['rust_translator.py', 'RustTranslator class with methods: __init__(python_path, rust_output_path), translate_core_logic(), integrate_python_deps(), validate_translation(). Depends on utils.py for file operations and PyO3 integration. Imports os, shutil, subprocess, toml.']
+- ['swap_scenario.py', 'SwapScenario class with methods: __init__(), run_python_scenario(), run_rust_scenario(), compare_results(). Depends on utils.py for command execution. Imports subprocess, json, os.']
+- ['debugger.py', 'Debugger class with methods: __init__(error_log), analyze_with_llm(), patch_rust_code(). Depends on utils.py for file operations. Imports subprocess, os, re.']
+- ['utils.py', 'Utility functions: get_file_list(path), execute_command(cmd), write_file(path, content), read_file(path). Used by all other modules for basic operations. Imports os, subprocess, glob.']
+- ['main.py', 'Main class with methods: __init__(), run_full_pipeline(). Orchestrates the entire translation process by calling other modules in correct sequence. Depends on all other modules.']
+
+----------------------------------------
+[Task list]
+- utils.py
+- error_diagnosis.py
+- type_enhancer.py
+- import_mapper.py
+- rust_translator.py
+- swap_scenario.py
+- debugger.py
+- main.py
+
+----------------------------------------
+[Full API spec]
+
+
+----------------------------------------
+[Shared Knowledge]
+All modules depend on utils.py for common file I/O operations and command execution. The error_diagnosis.py and type_enhancer.py modules both utilize Python's unittest and mypy respectively for static analysis. The import_mapper.py uses inspect and ast modules for parsing import statements. The rust_translator.py module requires PyO3 integration knowledge and TOML configuration handling. The debugger.py module relies on LLM interaction patterns for error resolution.
+
+----------------------------------------
+[Anything UNCLEAR]
+1) Specific commands or APIs for interacting with Qwen-2.5-coder for automated debugging. 2) Exact financial formulas and conventions for interest rate swap pricing that need to be preserved in Rust translation. 3) Whether the Python-to-Rust translation should preserve exact function signatures or allow for ergonomic adaptations. 4) Required tolerance thresholds for numerical comparisons between Python and Rust implementations.
+

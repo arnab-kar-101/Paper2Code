@@ -1,0 +1,115 @@
+# Logic Analysis: error_diagnosis.py
+
+## Overview
+The `error_diagnosis.py` module implements the `ErrorDiagnosis` class responsible for identifying and resolving errors in the QuantDSL Python codebase. Based on the configuration and design specifications, this module must:
+1. Run Python unit tests to identify failures
+2. Analyze error patterns and categorize them
+3. Attempt to fix identified issues
+4. Report diagnostic information for further analysis
+
+## Key Requirements from Configuration
+- Uses `unittest` framework as specified in `config.yaml`
+- Executes tests with command: `"python -m unittest discover quantdsl.tests -v"`
+- Enabled in translation process with `error_diagnosis.enabled: true`
+
+## Implementation Logic
+
+### Class Structure and Methods
+
+#### `__init__(self, python_path)`
+- **Purpose**: Initialize error diagnosis with path to Python codebase
+- **Logic**: 
+  - Store `python_path` parameter for later use
+  - Validate that the path exists and contains test files
+  - Set up logging/debugging infrastructure
+- **Dependencies**: 
+  - Uses `utils.get_file_list()` to verify directory contents
+  - Uses `utils.execute_command()` for test execution
+
+#### `run_tests(self)` → `dict`
+- **Purpose**: Execute all unit tests and capture results
+- **Logic**:
+  - Construct test command using configuration: `"python -m unittest discover quantdsl.tests -v"`
+  - Execute command using `utils.execute_command()`
+  - Parse stdout/stderr to extract test outcomes
+  - Return structured dictionary containing:
+    - `success`: boolean indicating overall test success
+    - `passed`: list of passed test names
+    - `failed`: list of failed test names with error messages
+    - `errors`: list of error messages
+    - `output`: raw command output
+- **Dependencies**: 
+  - `utils.execute_command()`
+  - Regular expression parsing for test result extraction
+
+#### `analyze_errors(self)` → `list`
+- **Purpose**: Analyze collected test failures to identify root causes
+- **Logic**:
+  - Process failure records from `run_tests()` output
+  - Categorize errors by type:
+    - Syntax errors (compile-time)
+    - Runtime exceptions (ValueError, TypeError, etc.)
+    - Assertion failures (test logic issues)
+    - Missing imports/modules
+    - Logical inconsistencies
+  - Extract stack traces and error locations
+  - Identify common patterns across multiple failures
+  - Return list of error objects with metadata:
+    - `type`: error category
+    - `message`: full error text
+    - `location`: file and line number
+    - `stack_trace`: full traceback if available
+- **Dependencies**: 
+  - Regex pattern matching for error parsing
+  - File system access for error location resolution
+
+#### `fix_errors(self)` → `bool`
+- **Purpose**: Attempt to automatically fix identified errors
+- **Logic**:
+  - For each error identified in `analyze_errors()`:
+    - If syntax error: attempt to correct using AST manipulation or template replacement
+    - If missing import: add appropriate import statement to affected files
+    - If type mismatch: suggest type hint corrections (though actual application handled elsewhere)
+    - If assertion failure: log for manual review (as per LLM-assisted approach)
+  - Apply fixes to source files using `utils.write_file()`
+  - Track which fixes were successfully applied
+  - Return boolean indicating whether all critical errors were resolved
+- **Dependencies**: 
+  - `utils.read_file()` and `utils.write_file()` for file modification
+  - AST parsing for structural fixes
+  - Error-specific logic handlers
+
+## Data Flow and Integration Points
+
+### Input Parameters
+- `python_path`: Path to root of Python codebase (from main pipeline)
+
+### Output Structures
+- `run_tests()` returns structured test results dictionary
+- `analyze_errors()` returns categorized error list
+- `fix_errors()` returns success status boolean
+
+### External Dependencies
+- `utils.py`: Provides core utilities for file I/O and command execution
+- `subprocess`, `os`, `sys`: Standard library modules for process control
+- `unittest`: For test discovery and execution
+
+## Configuration Integration
+- Uses `config.yaml` values for:
+  - Test discovery command (`python -m unittest discover quantdsl.tests -v`)
+  - Error diagnosis enabled flag
+- Adheres to project structure defined in configuration
+
+## Error Handling and Robustness
+- Graceful handling of non-existent directories or missing test files
+- Proper exception catching around subprocess calls
+- Logging of intermediate states for debugging
+- Return codes that indicate success/failure states for pipeline orchestration
+
+## Special Considerations
+- The module should be designed to work in both diagnostic mode (identify only) and fix mode (attempt fixes)
+- Error categorization helps guide subsequent LLM-assisted debugging steps
+- Fix attempts should be conservative to avoid introducing new issues
+- Integration with broader pipeline requires clear return value contracts
+
+This logic ensures that error diagnosis forms a solid foundation for the translation pipeline, providing structured diagnostics that feed into type enhancement and import mapping phases.

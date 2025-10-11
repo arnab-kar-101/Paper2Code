@@ -1,0 +1,137 @@
+# Logic Analysis: import_mapper.py
+
+## Overview
+The `import_mapper.py` module is responsible for analyzing Python import structures and mapping them to appropriate Rust equivalents. This involves traversing the Python codebase to identify all import statements, understanding their relationships, and creating mappings that can be used during the Rust translation process.
+
+## Key Components and Logic Flow
+
+### 1. Class Initialization (`__init__`)
+- **Input**: `python_path` - Path to the Python codebase root directory
+- **Purpose**: Set up the module for import analysis
+- **Logic**: 
+  - Store the python_path for later use in file traversal
+  - Initialize any tracking structures needed for import analysis
+  - Prepare to work with Python's `inspect` and `ast` modules
+
+### 2. Import Analysis (`analyze_imports`)
+- **Purpose**: Parse all Python files to extract import information
+- **Logic**:
+  - Use `utils.get_file_list()` to recursively collect all `.py` files from the python_path
+  - For each Python file:
+    - Read the file content using `utils.read_file()`
+    - Parse the file using Python's `ast` module to extract import nodes
+    - Handle different types of imports:
+      - Simple imports (`import module`)
+      - From imports (`from module import something`)
+      - Aliased imports (`import module as alias`)
+      - Star imports (`from module import *`)
+    - Track import relationships and dependencies
+  - Return structured data containing:
+    - File-level imports
+    - Module-level dependencies
+    - Import chain relationships
+
+### 3. Rust Mapping (`map_to_rust`)
+- **Purpose**: Convert Python import structure to Rust equivalents
+- **Logic**:
+  - Process the import structure obtained from `analyze_imports()`
+  - Map standard Python library modules to Rust equivalents:
+    - `os` → `std::fs` or `std::env`
+    - `sys` → `std::env`
+    - `json` → `serde_json` crate
+    - `collections` → `std::collections` or `hashbrown`
+    - `math` → `num` or `approx` crate
+  - Map third-party Python packages to Rust crates:
+    - Check if equivalent crates exist on crates.io
+    - For packages without direct Rust equivalents, mark for manual handling
+  - Handle custom modules:
+    - Identify modules that are part of the QuantDSL codebase
+    - Map them to corresponding Rust modules
+    - Establish proper module hierarchies in Rust
+  - Return mapping dictionary with:
+    - Python module path → Rust crate/module path
+    - Dependency relationships for Cargo.toml generation
+
+### 4. Heuristic Generation (`generate_heuristics`)
+- **Purpose**: Document mapping rules and special cases
+- **Logic**:
+  - Analyze patterns in import mappings to identify common transformation rules
+  - Document special handling for:
+    - Circular imports
+    - Dynamic imports
+    - Conditional imports
+    - Complex package structures
+  - Create heuristic guidelines for future import mapping decisions
+  - Return formatted string containing heuristics documentation
+
+## Data Structures Used
+
+### Input Data Structure (from `analyze_imports`):
+```python
+{
+    "file_imports": {
+        "path/to/file.py": {
+            "imports": ["import os", "from collections import defaultdict"],
+            "dependencies": ["os", "collections"]
+        }
+    },
+    "module_graph": {
+        "module_a": ["module_b", "module_c"],
+        "module_b": ["module_d"]
+    }
+}
+```
+
+### Output Data Structure (from `map_to_rust`):
+```python
+{
+    "python_to_rust": {
+        "os": "std::fs",
+        "json": "serde_json",
+        "quantdsl.core": "quantdsl_core"
+    },
+    "dependencies": {
+        "serde_json": "1.0.0",
+        "quantdsl_core": "0.1.0"
+    }
+}
+```
+
+## Integration Points
+
+### With Configuration File
+- Uses `config.yaml` settings:
+  - `translation.import_mapping.enabled`: Controls whether import mapping is performed
+  - `translation.import_mapping.analysis_tools`: Specifies tools used for analysis (inspect, ast, networkx)
+
+### With Other Modules
+- Calls `utils.get_file_list()` for file traversal
+- Calls `utils.read_file()` for reading Python files
+- Uses `inspect` and `ast` modules for parsing imports
+- Uses `networkx` for dependency graph analysis (as per design)
+
+## Special Considerations
+
+### Handling Complex Imports
+- **Star Imports**: These require special handling since they import everything from a module
+- **Conditional Imports**: May need to be mapped differently depending on platform or feature flags
+- **Dynamic Imports**: May require runtime resolution in Rust, potentially using PyO3 integration
+
+### Circular Dependencies
+- Detect circular import chains during analysis
+- Document these in heuristics for manual intervention
+- Consider breaking cycles in Rust by restructuring module boundaries
+
+### Third-Party Package Mapping
+- For packages not available in Rust, create placeholder entries
+- Document which packages require manual implementation
+- Consider using PyO3 wrappers for Python-only dependencies
+
+## Implementation Notes
+
+1. **Performance**: For large codebases, consider caching intermediate results
+2. **Robustness**: Handle malformed imports gracefully
+3. **Extensibility**: Design the mapping system to easily accommodate new import patterns
+4. **Documentation**: Maintain clear separation between automatic mappings and manual overrides
+
+This logic ensures that the import structure of the Python codebase is properly understood and translated into an appropriate Rust module structure, facilitating seamless integration during the overall translation process.

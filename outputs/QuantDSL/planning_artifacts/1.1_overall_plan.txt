@@ -1,0 +1,281 @@
+# Comprehensive Reproduction Plan for "QuantDSL: Python to Rust Translation Project"
+
+## 1. Introduction
+
+This document outlines a detailed plan to reproduce the methodology described in the paper titled *"QuantDSL: Python to Rust Translation Project"*. Since no official code was released by the authors, this plan serves as a blueprint for implementing the described translation process from Python to Rust, focusing on maintaining functional equivalence while leveraging Rust's performance and safety features.
+
+---
+
+## 2. Methodology Overview
+
+The core objective of the project is to translate a Python-based Quantitative Domain Specific Language (DSL) into Rust. The process involves multiple stages:
+
+1. **Error Diagnosis and Resolution**
+2. **Type Enhancement Using LLMs**
+3. **Python-to-Rust Mapping Strategy**
+4. **Module Import Analysis**
+5. **Scenario Execution and Debugging**
+
+Each stage requires careful attention to detail and adherence to the principles outlined in the paper.
+
+---
+
+## 3. Detailed Reproduction Plan
+
+### 3.1. Environment Setup & Repository Access
+
+#### Step 1: Clone the Repository
+- Access the GitHub repository: [https://github.com/ArnabKar/quantdsl](https://github.com/ArnabKar/quantdsl)
+- Clone the repository locally for local development and testing.
+
+#### Step 2: Set Up Python Environment
+- Ensure Python 3.13 compatibility is maintained.
+- Install dependencies using `pip install -r requirements.txt` if available.
+- Run initial tests to confirm baseline functionality:
+  ```bash
+  python -m unittest discover quantdsl.tests -v
+  ```
+
+> ⚠️ *Note:* If there are failing tests, they must be identified and resolved before proceeding with further steps.
+
+---
+
+### 3.2. Error Diagnosis and Resolution
+
+#### Objective:
+Identify and fix errors in the current Python implementation using manual inspection and LLM-assisted debugging.
+
+#### Steps:
+1. **Run All Tests**
+   - Execute:
+     ```bash
+     python -m unittest discover quantdsl.tests -v
+     ```
+   - Record all failures and exceptions.
+
+2. **Analyze Failures**
+   - Categorize errors by type (syntax, runtime, logical).
+   - Identify root causes such as missing imports, incorrect data structures, or unsupported operations.
+
+3. **Apply Fixes**
+   - Correct identified bugs manually.
+   - Document each fix with rationale and impact on downstream components.
+
+4. **Validate Fixes**
+   - Re-run tests after applying fixes to ensure no regressions were introduced.
+
+5. **LLM-Assisted Debugging**
+   - For complex issues, use an LLM (e.g., Qwen-2.5-coder) to analyze stack traces and suggest solutions.
+   - Iterate until all test cases pass.
+
+> 📌 *Unclear Point:* The paper mentions using LLMs for "creative reasoning", but does not specify which exact tool or prompt strategy to employ. A decision needs to be made here during implementation.
+
+---
+
+### 3.3. Type Enhancement Using LLMs
+
+#### Objective:
+Add inferred types to all functions, methods, and class/instance variables in the Python codebase.
+
+#### Steps:
+1. **Use Static Analysis Tools**
+   - Employ tools like `mypy`, `pyright`, or `pyre` to detect missing type hints.
+   - Analyze output to identify areas needing annotation.
+
+2. **Apply Inferred Types via LLM**
+   - Prompt an LLM with snippets of code to infer appropriate types.
+   - Example prompt:
+     > Given the following Python function signature and docstring, what are the most likely types for parameters and return values?
+   - Validate inferred types against expected behavior.
+
+3. **Document Assumptions**
+   - Create a `developer_notes.md` file documenting:
+     - Type assumptions made
+     - Limitations encountered (e.g., dynamic typing, duck typing)
+     - Any deviations from standard typing conventions
+
+4. **Update Codebase**
+   - Annotate all relevant parts of the codebase with inferred types.
+
+> 📌 *Unclear Point:* The paper doesn’t define how exactly the LLM is integrated into the workflow — whether it's used interactively or programmatically. Clarification is needed.
+
+---
+
+### 3.4. Python-to-Rust Mapping Strategy
+
+#### Objective:
+Evaluate and select the best approach for translating Python code to Rust.
+
+#### Tools to Evaluate:
+1. **RustPython**
+   - A Python interpreter written in Rust.
+   - Pros: Direct execution of Python bytecode.
+   - Cons: Not suitable for full translation due to lack of native Rust interop.
+
+2. **PyO3**
+   - Allows embedding Python inside Rust and calling Rust from Python.
+   - Pros: Strong ecosystem support, good performance.
+   - Cons: Requires more effort to build bindings.
+
+3. **PytoMany**
+   - Tool for converting Python to other languages.
+   - Pros: May offer automation.
+   - Cons: Limited documentation and maturity.
+
+#### Recommended Approach:
+- **Hybrid Model**: Use PyO3 for integrating Python modules where necessary, and hand-translate core logic into idiomatic Rust.
+- Justify choice based on:
+  - Performance requirements
+  - Need for Python compatibility
+  - Complexity of the DSL
+
+#### Implementation Steps:
+1. **Create Rust Project Structure**
+   - Initialize new Cargo project (`cargo new quantdsl_rust`)
+   - Organize modules mirroring the Python structure.
+
+2. **Map Core Components**
+   - Identify key classes/functions in Python.
+   - Translate them one-by-one into Rust equivalents.
+   - Preserve semantics and interfaces.
+
+3. **Integrate Python Dependencies**
+   - Where needed, wrap Python libraries using PyO3.
+   - Define FFI boundaries clearly.
+
+4. **Test Translations**
+   - Compare outputs between Python and Rust versions for critical functions.
+
+> 📌 *Unclear Point:* The paper does not specify whether the final Rust version should be standalone or require Python runtime. Clarification is essential.
+
+---
+
+### 3.5. Module Import Analysis
+
+#### Objective:
+Understand the import structure of the Python codebase and map it to Rust equivalents.
+
+#### Steps:
+1. **Use Python’s `inspect` Module**
+   - Write a script to traverse the codebase and extract import statements.
+   - Example:
+     ```python
+     import inspect
+     import pkgutil
+     # Traverse modules and collect import paths
+     ```
+
+2. **Generate Import Graph**
+   - Visualize relationships between modules using graph generation tools (e.g., `pygraphviz`, `networkx`).
+
+3. **Map Imports to Rust Crates**
+   - For built-in modules (`os`, `sys`), find Rust alternatives (`std::fs`, `std::env`).
+   - For third-party packages, check if equivalent crates exist in `crates.io`.
+   - For custom modules, implement them as separate Rust modules.
+
+4. **Heuristics Development**
+   - Define rules for mapping:
+     - Standard library → Rust stdlib
+     - NumPy-like operations → `ndarray` or `nalgebra`
+     - Custom modules → Internal Rust modules
+
+> 📌 *Unclear Point:* No explicit guidance on how to handle circular imports or complex dependency chains. This may require heuristic-based resolution.
+
+---
+
+### 3.6. Scenario Execution and Debugging
+
+#### Objective:
+Execute the interest rate swap scenario on both Python and Rust implementations and compare results.
+
+#### Steps:
+1. **Define Interest Rate Swap Scenario**
+   - Based on the paper’s description, model a six-month interest rate swap:
+     - Bank pays fixed rate
+     - Receives floating rate
+   - Include relevant financial instruments, discount curves, risk factors, and FX conversions.
+
+2. **Run Python Version**
+   - Execute the scenario using the original Python code.
+   - Capture:
+     - Output values
+     - Stack trace (if applicable)
+     - Runtime duration
+
+3. **Run Rust Version**
+   - Execute the same scenario using the translated Rust code.
+   - Capture:
+     - Output values
+     - Stack trace (if applicable)
+     - Runtime duration
+
+4. **Compare Results**
+   - Match outputs numerically within tolerance.
+   - Log discrepancies.
+
+5. **Iterative Patching**
+   - Feed discrepancies to LLM (e.g., Qwen-2.5-coder) for analysis.
+   - Refine Rust implementation iteratively until alignment is achieved.
+
+6. **Final Validation**
+   - Confirm that both versions produce identical results under various edge cases.
+
+> 📌 *Unclear Point:* The paper lacks specifics about the exact financial model used for the swap calculation. Further research into financial modeling standards (e.g., ISDA, Bloomberg) might be required.
+
+---
+
+## 4. Deliverables Checklist
+
+| Deliverable | Description |
+|-------------|-------------|
+| ✅ Functional Codebase | Rust project mirroring the Python DSL functionality |
+| ✅ Error Fixes & Type Annotations | Documented changes resolving test errors and adding type hints |
+| ✅ Developer Guide | Strategy for mapping Python constructs to Rust, tools used, heuristics applied |
+| ✅ User Guide | Instructions for setting up environments, running tests, executing scenarios |
+| ✅ Test Cases | Unit/integration tests comparing Python vs Rust behavior for key scenarios |
+
+---
+
+## 5. Evaluation Criteria Alignment
+
+| Criterion | How It Will Be Addressed |
+|----------|---------------------------|
+| Functionality & Accuracy | Ensuring Rust and Python produce equivalent outputs for swap scenarios |
+| Code Quality & Design | Following Rust best practices, modular architecture, clean separation of concerns |
+| Documentation & Type Annotation | Comprehensive developer notes, type annotations, and user guides |
+| Innovation & Problem Solving | Creative use of LLMs for debugging, novel mapping strategies |
+
+---
+
+## 6. Timeline Estimation
+
+| Phase | Duration | Tasks |
+|-------|----------|-------|
+| Phase 1: Environment Setup & Initial Testing | 2–3 days | Clone repo, run tests, diagnose errors |
+| Phase 2: Type Enhancement | 3–5 days | Apply LLM-inferred types, document assumptions |
+| Phase 3: Mapping Strategy & Translation Planning | 3–4 days | Choose tools, plan translation approach |
+| Phase 4: Module Import Mapping | 2–3 days | Analyze imports, map to Rust crates/modules |
+| Phase 5: Rust Implementation & Integration | 5–7 days | Translate core logic, integrate Python modules |
+| Phase 6: Scenario Execution & Debugging | 4–6 days | Run swap scenario, compare outputs, iterate |
+| Phase 7: Final Review & Documentation | 2–3 days | Final validation, finalize docs, prepare submission |
+
+---
+
+## 7. Risks and Mitigation Strategies
+
+| Risk | Mitigation |
+|------|------------|
+| Lack of clarity in financial models | Research standard financial modeling practices; consult domain experts |
+| Difficulty in translating complex Python constructs | Break down into smaller components; prioritize critical paths first |
+| Inconsistent behavior between Python and Rust | Implement strict comparison logic; use tolerance thresholds |
+| Time constraints | Prioritize MVP features; defer non-critical enhancements |
+
+---
+
+## 8. Conclusion
+
+This plan provides a structured roadmap for reproducing the QuantDSL translation project. By following these steps rigorously, we can ensure that the resulting Rust implementation maintains full fidelity to the original Python DSL while benefiting from Rust’s performance and memory safety. The emphasis on LLM-assisted debugging and iterative refinement ensures robustness and adaptability throughout the process.
+
+--- 
+
+Let me know if you'd like this converted into a markdown document or formatted for presentation purposes!

@@ -1,0 +1,193 @@
+# Logic Analysis: swap_scenario.py
+
+## Overview
+The `swap_scenario.py` module implements the scenario execution and debugging component of the QuantDSL translation project. This module is responsible for running the interest rate swap scenario on both Python and Rust implementations, capturing their outputs, and comparing results to ensure functional equivalence.
+
+## Key Requirements from Configuration
+Based on `config.yaml`, the swap scenario must:
+- Execute interest rate swap calculations
+- Compare outputs between Python and Rust implementations
+- Use a tolerance of 1e-10 for numerical comparisons
+- Support cross-platform validation
+
+## Class Structure Analysis
+
+### SwapScenario Class Methods
+
+#### 1. `__init__()`
+- Initializes the scenario runner
+- Sets up paths and configuration for both Python and Rust execution
+- No parameters required per design specification
+
+#### 2. `run_python_scenario() -> dict`
+- Executes the interest rate swap scenario using the original Python implementation
+- Uses the configured test discovery command from config.yaml
+- Captures both stdout and stderr for comprehensive logging
+- Returns structured results including:
+  - Execution status (success/failure)
+  - Output data (as dictionary/json)
+  - Runtime duration
+  - Stack trace if applicable
+
+#### 3. `run_rust_scenario() -> dict`
+- Executes the interest rate swap scenario using the Rust implementation
+- Uses cargo to run the swap scenario binary
+- Captures both stdout and stderr for comprehensive logging
+- Returns structured results including:
+  - Execution status (success/failure)
+  - Output data (as dictionary/json)
+  - Runtime duration
+  - Stack trace if applicable
+
+#### 4. `compare_results() -> dict`
+- Compares results from Python and Rust scenarios
+- Applies numerical tolerance of 1e-10 as specified in config.yaml
+- Generates detailed comparison report including:
+  - Overall match status
+  - Per-field comparison results
+  - Discrepancy details
+  - Statistical summary of differences
+
+## Implementation Logic Flow
+
+### run_python_scenario() Logic:
+1. **Setup**: 
+   - Verify Python environment is ready
+   - Prepare execution environment with proper working directory
+
+2. **Execution**:
+   - Execute configured test discovery command: `"python -m unittest discover quantdsl.tests -v"`
+   - Capture process output and error streams
+   - Measure execution time
+
+3. **Result Processing**:
+   - Parse output to extract relevant swap calculation results
+   - Handle potential test failures gracefully
+   - Structure results as dictionary with metadata
+
+### run_rust_scenario() Logic:
+1. **Setup**:
+   - Verify Rust/Cargo environment is ready
+   - Ensure Rust project is built and up-to-date
+   - Set appropriate working directory for Rust execution
+
+2. **Execution**:
+   - Execute Rust binary: `"cargo run --bin swap_scenario"`
+   - Capture process output and error streams
+   - Measure execution time
+
+3. **Result Processing**:
+   - Parse output to extract relevant swap calculation results
+   - Handle potential runtime errors gracefully
+   - Structure results as dictionary with metadata
+
+### compare_results() Logic:
+1. **Preprocessing**:
+   - Validate both result sets contain comparable data structures
+   - Normalize data types where necessary
+   - Extract numeric values for comparison
+
+2. **Numerical Comparison**:
+   - Apply tolerance threshold of 1e-10 from config.yaml
+   - Compare each numeric field individually
+   - Track discrepancies by field name
+
+3. **Reporting**:
+   - Generate summary statistics
+   - List all discrepancies found
+   - Determine overall match status
+   - Return structured comparison report
+
+## Data Flow and Interfaces
+
+### Input Dependencies:
+- `utils.py`: For command execution and file operations
+- Configuration from `config.yaml` for test commands and tolerances
+- Python/Rust project directories for execution contexts
+
+### Output Format:
+All methods return dictionaries with standardized structure:
+```python
+{
+    "status": "success|failure",
+    "output": {...},  # Parsed results from execution
+    "duration": float,  # Execution time in seconds
+    "error": str,  # Error message if failure occurred
+    "stack_trace": str  # Full traceback if applicable
+}
+```
+
+### Comparison Report Format:
+```python
+{
+    "overall_match": True|False,
+    "total_fields_compared": int,
+    "matching_fields": int,
+    "discrepancies": [
+        {
+            "field_name": str,
+            "python_value": float,
+            "rust_value": float,
+            "difference": float,
+            "tolerance_exceeded": True|False
+        }
+    ],
+    "summary_statistics": {
+        "max_difference": float,
+        "mean_difference": float,
+        "std_deviation": float
+    }
+}
+```
+
+## Error Handling Considerations
+
+1. **Process Execution Failures**:
+   - Handle timeouts during command execution
+   - Capture and log stderr output for debugging
+   - Return structured error information
+
+2. **Parsing Failures**:
+   - Gracefully handle malformed output from either implementation
+   - Provide meaningful error messages when parsing fails
+   - Continue with partial results when possible
+
+3. **Comparison Edge Cases**:
+   - Handle NaN/inf values appropriately
+   - Account for different data representations (strings vs numbers)
+   - Provide clear distinction between precision loss and actual algorithmic differences
+
+## Integration Points
+
+### With Configuration:
+- Uses `test_discovery_cmd` from config for Python execution
+- Uses `comparison_tolerance` from config for numerical comparisons
+- Respects `integration_tool` setting for environment setup
+
+### With Utilities:
+- Leverages `execute_command()` for process execution
+- Uses `read_file()` and `write_file()` for result persistence
+- Utilizes `get_file_list()` for environment verification
+
+### With Other Modules:
+- Communicates with `error_diagnosis.py` for test result interpretation
+- Works with `debugger.py` for discrepancy analysis when needed
+- Integrates with `main.py` orchestrator for end-to-end pipeline execution
+
+## Special Considerations
+
+1. **Financial Model Consistency**:
+   - Must preserve exact interest rate swap pricing logic
+   - Ensure curve construction and cash flow calculations remain identical
+   - Maintain same convention handling (day count, compounding, etc.)
+
+2. **Performance Measurement**:
+   - Accurate timing measurements for both implementations
+   - Include warm-up runs where appropriate for fair comparison
+
+3. **Reproducibility**:
+   - Ensure deterministic execution for consistent comparisons
+   - Handle random number generation consistently across platforms
+   - Use fixed seeds where randomness affects outcomes
+
+This logic analysis ensures that the swap scenario implementation will provide reliable, accurate, and comparable results between Python and Rust implementations while maintaining the integrity of the financial modeling requirements specified in the original paper.

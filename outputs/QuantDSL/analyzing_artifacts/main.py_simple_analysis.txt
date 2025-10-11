@@ -1,0 +1,95 @@
+# Logic Analysis: main.py
+
+## Overview
+The `main.py` file implements the `Main` class that orchestrates the entire QuantDSL translation pipeline. Based on the configuration and design specifications, this class coordinates all phases of the translation process in the correct sequence.
+
+## Key Design Considerations
+1. **Configuration-driven execution**: All major workflow decisions are controlled by `config.yaml`
+2. **Sequential workflow**: Each phase must complete successfully before proceeding to the next
+3. **Error handling**: Graceful failure handling with clear status reporting
+4. **Dependency management**: Proper initialization order for all supporting modules
+5. **Cross-platform compatibility**: Commands executed according to configured tools and versions
+
+## Detailed Logic Flow
+
+### 1. Class Initialization (`__init__`)
+- Load configuration from `config.yaml`
+- Validate required Python/Rust versions match configuration
+- Initialize path variables for Python source and Rust output directories
+- Set up logging infrastructure for tracking execution progress
+- Verify that all required tools (unittest, mypy, etc.) are available in the environment
+
+### 2. Pipeline Execution (`run_full_pipeline`)
+The method executes the following ordered phases:
+
+#### Phase 1: Error Diagnosis
+- Conditionally enabled based on `config.translation.error_diagnosis.enabled`
+- Calls `ErrorDiagnosis.run_tests()` to execute all unit tests
+- Captures test results and identifies failures
+- If errors detected, calls `ErrorDiagnosis.analyze_errors()` to categorize issues
+- Executes `ErrorDiagnosis.fix_errors()` to resolve identified problems
+- Reports success/failure status
+
+#### Phase 2: Type Enhancement
+- Conditionally enabled based on `config.translation.type_enhancement.enabled`
+- Calls `TypeEnhancer.infer_types()` to perform static analysis and type inference
+- Uses configured tools (`mypy`, `pyright`) as specified in config
+- If LLM-assisted enhancement enabled, integrates with external LLM services
+- Applies inferred types to Python source files via `TypeEnhancer.apply_annotations()`
+- Generates developer notes documenting type assumptions via `TypeEnhancer.generate_notes()`
+- Reports success/failure status
+
+#### Phase 3: Import Mapping
+- Conditionally enabled based on `config.translation.import_mapping.enabled`
+- Calls `ImportMapper.analyze_imports()` to parse all Python import statements
+- Uses `inspect` and `ast` modules as per configuration
+- Maps imports to Rust equivalents using `ImportMapper.map_to_rust()`
+- Generates mapping heuristics via `ImportMapper.generate_heuristics()`
+- Reports success/failure status
+
+#### Phase 4: Rust Translation
+- Calls `RustTranslator.translate_core_logic()` to convert core Python logic to Rust
+- Integrates Python dependencies using PyO3 as specified in config
+- Validates translation quality via `RustTranslator.validate_translation()`
+- Reports success/failure status
+
+#### Phase 5: Scenario Validation
+- Conditionally enabled based on `config.translation.scenario_validation.enabled`
+- Executes Python scenario via `SwapScenario.run_python_scenario()`
+- Executes Rust scenario via `SwapScenario.run_rust_scenario()`
+- Compares results using `SwapScenario.compare_results()` with configured tolerance
+- If discrepancies found, initiates debugging cycle via `Debugger.analyze_with_llm()` and `Debugger.patch_rust_code()`
+- Reports final validation status
+
+### 3. Status Management
+- Each phase returns a boolean success indicator
+- Pipeline fails immediately if any phase returns False
+- Success/failure messages logged with appropriate verbosity levels
+- Final summary report generated showing overall pipeline status
+
+## Configuration Integration Points
+- `config.python.testing_framework`: Determines test runner (unittest)
+- `config.python.test_discovery_cmd`: Command string for test execution
+- `config.rust.integration_tool`: Controls PyO3 usage
+- `config.translation.error_diagnosis.enabled`: Controls error diagnosis phase
+- `config.translation.type_enhancement.llm_assisted`: Enables LLM integration
+- `config.translation.scenario_validation.comparison_tolerance`: Sets numerical comparison threshold
+- `config.development.documentation.*`: Controls generation of documentation artifacts
+
+## Error Handling Strategy
+- Try/catch blocks around each major phase
+- Detailed error messages with actionable information
+- Graceful degradation when optional phases are disabled
+- Logging of all intermediate states for debugging
+- Early termination on critical failures
+
+## Dependencies and Order of Operations
+1. `utils.py` - Must be loaded first for basic utilities
+2. `error_diagnosis.py` - First phase requiring test execution
+3. `type_enhancer.py` - Second phase requiring static analysis
+4. `import_mapper.py` - Third phase requiring AST parsing
+5. `rust_translator.py` - Fourth phase requiring PyO3 integration
+6. `swap_scenario.py` - Fifth phase requiring both implementations
+7. `debugger.py` - Optional sixth phase for discrepancy resolution
+
+This orchestration ensures that all translation phases proceed systematically while respecting dependencies and configuration constraints.
