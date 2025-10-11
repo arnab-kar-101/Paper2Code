@@ -168,6 +168,86 @@ The default provider is `featherless-ai`. Check InferenceClient documentation fo
 4. **Easy switching** - Same interface as other backends
 5. **Production-ready** - Built on proven HuggingFace infrastructure
 
+## QuantDSL Project - Python to Rust Translation
+
+### Overview
+
+The QuantDSL project uses HuggingFace models to assist with translating a Python quantitative finance DSL to Rust. This specialized workflow includes:
+
+1. **Error diagnosis** - Run Python tests and identify DSL issues
+2. **Type inference** - Add LLM-inferred type annotations
+3. **Translation strategy** - Evaluate PyO3, RustPython, PytoMany
+4. **Import mapping** - Map Python modules to Rust crates
+5. **Scenario validation** - Compare interest rate swap calculations
+
+### Quick Start
+
+```bash
+# Set your HuggingFace token
+export HF_TOKEN="your_token_here"
+
+# Run QuantDSL workflow
+cd scripts
+bash run_quantdsl_hf.sh
+```
+
+### What This Does
+
+The script will:
+- Run Python tests to identify errors in QuantDSL
+- Use HuggingFace models to infer types for all Python code
+- Analyze module imports and suggest Rust equivalents
+- Research and recommend Python-to-Rust translation approaches
+- Execute interest rate swap scenarios for validation
+- Generate comprehensive documentation
+
+### Configuration
+
+Edit `scripts/run_quantdsl_hf.sh` to customize:
+
+```bash
+# Model for code analysis and type inference
+HF_MODEL="deepseek-ai/deepseek-coder-33b-instruct"
+
+# Model for reasoning tasks (translation strategy)
+HF_REASONING_MODEL="Jianyuan1/deepseek-r1-14b-cot-math-reasoning-full"
+
+# Target Python package for translation
+QUANTDSL_REPO="path/to/quantdsl"
+```
+
+### Outputs
+
+The workflow generates:
+- `outputs/quantdsl_errors.txt` - Test failure analysis
+- `outputs/quantdsl_typed/` - Type-annotated Python code
+- `outputs/quantdsl_imports.json` - Import dependency map
+- `outputs/translation_strategy.md` - Recommended translation approach
+- `outputs/rust_mapping.json` - Python-to-Rust module mappings
+- `outputs/swap_validation_report.md` - Scenario comparison results
+
+### Models Recommended for This Task
+
+**For Type Inference & Code Analysis:**
+```bash
+HF_MODEL="deepseek-ai/deepseek-coder-33b-instruct"
+# or
+HF_MODEL="codellama/CodeLlama-34b-Instruct-hf"
+```
+
+**For Strategic Reasoning:**
+```bash
+HF_REASONING_MODEL="Jianyuan1/deepseek-r1-14b-cot-math-reasoning-full"
+# or
+HF_REASONING_MODEL="meta-llama/Llama-3.1-70B-Instruct"
+```
+
+### Project Documentation
+
+- Full specification: `data_context/quantDSL.md`
+- Architecture diagrams: Generated in `outputs/quantdsl_diagrams/`
+- Developer notes: `outputs/quantdsl_dev_notes.md`
+
 ## What's Next?
 
 Try different models by changing `HF_MODEL` in `run_hf.sh`:
@@ -188,3 +268,4 @@ HF_MODEL="your-favorite-model"
 - Full documentation: `presentations/HUGGINGFACE_INTEGRATION.md`
 - Architecture diagrams: `presentations/*.dot`
 - Original research: [Paper2Code arXiv](https://arxiv.org/abs/2504.17192)
+- QuantDSL project: `data_context/quantDSL.md`
