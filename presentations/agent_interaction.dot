@@ -1,0 +1,144 @@
+digraph AgentInteraction {
+    rankdir=TB;
+    node [shape=box, style=filled];
+    edge [fontsize=10];
+
+    // Agents
+    planning_agent [label="Planning Agent\n(1_planning.py)", fillcolor=lightcyan, shape=component];
+    analysis_agent [label="Analysis Agent\n(2_analyzing.py)", fillcolor=mistyrose, shape=component];
+    coding_agent [label="Coding Agent\n(3_coding.py)", fillcolor=lightgreen, shape=component];
+
+    // LLM Backend
+    llm [label="LLM Backend\n(OpenAI / vLLM / HuggingFace)", fillcolor=yellow, shape=ellipse];
+
+    // Knowledge Base (shared context)
+    subgraph cluster_knowledge {
+        label="Shared Knowledge Base";
+        fillcolor=wheat;
+        style=filled;
+
+        paper [label="Research Paper", shape=note];
+        plan_context [label="Planning Context\n- Overall plan\n- Architecture\n- Task list", shape=note];
+        config [label="Configuration\nconfig.yaml", shape=note];
+        analysis_context [label="Analysis Context\n- Per-file logic\n- Implementation guidance", shape=note];
+        code_context [label="Code Context\n- Previously generated files", shape=note];
+    }
+
+    // Planning Agent Interaction
+    subgraph cluster_planning_interaction {
+        label="Planning Agent - 4 Iterations";
+        fillcolor=lightcyan;
+        style=filled;
+
+        p1 [label="Iteration 1:\nOverall Plan"];
+        p2 [label="Iteration 2:\nArchitecture Design"];
+        p3 [label="Iteration 3:\nLogic Design"];
+        p4 [label="Iteration 4:\nConfig Generation"];
+
+        p1 -> p2 -> p3 -> p4;
+    }
+
+    // Analysis Agent Interaction
+    subgraph cluster_analysis_interaction {
+        label="Analysis Agent - Per File";
+        fillcolor=mistyrose;
+        style=filled;
+
+        a_file1 [label="File 1 Analysis"];
+        a_file2 [label="File 2 Analysis"];
+        a_file3 [label="File 3 Analysis"];
+        a_dots [label="...", shape=plaintext];
+        a_fileN [label="File N Analysis"];
+
+        a_file1 -> a_file2 -> a_file3 -> a_dots -> a_fileN;
+    }
+
+    // Coding Agent Interaction
+    subgraph cluster_coding_interaction {
+        label="Coding Agent - Per File (Dependency Order)";
+        fillcolor=lightgreen;
+        style=filled;
+
+        c_file1 [label="Generate File 1"];
+        c_file2 [label="Generate File 2\n(context: File 1)"];
+        c_file3 [label="Generate File 3\n(context: File 1, 2)"];
+        c_dots [label="...", shape=plaintext];
+        c_fileN [label="Generate File N\n(context: all previous)"];
+
+        c_file1 -> c_file2 -> c_file3 -> c_dots -> c_fileN;
+    }
+
+    // Agent to LLM interactions
+    planning_agent -> llm [label="4 API calls\n(iterative)", color=blue];
+    llm -> planning_agent [label="responses\n(build context)", color=blue, style=dashed];
+
+    analysis_agent -> llm [label="N API calls\n(parallel possible)", color=red];
+    llm -> analysis_agent [label="logic analysis", color=red, style=dashed];
+
+    coding_agent -> llm [label="N API calls\n(sequential)", color=green];
+    llm -> coding_agent [label="code snippets", color=green, style=dashed];
+
+    // Knowledge flow
+    paper -> planning_agent;
+    planning_agent -> plan_context;
+    plan_context -> config;
+
+    paper -> analysis_agent;
+    plan_context -> analysis_agent;
+    config -> analysis_agent;
+    analysis_agent -> analysis_context;
+
+    paper -> coding_agent;
+    plan_context -> coding_agent;
+    config -> coding_agent;
+    analysis_context -> coding_agent;
+    coding_agent -> code_context;
+    code_context -> coding_agent [label="feedback loop"];
+
+    // Message format details
+    subgraph cluster_messages {
+        label="Agent Message Structures";
+        fillcolor=lightyellow;
+        style=filled;
+
+        msg_planning [label="{Planning Messages|System: Expert planner\lUser: Paper + Task\lAssistant: Plan\lUser: Next task\l...\l}", shape=record];
+
+        msg_analysis [label="{Analysis Messages|System: Expert analyzer\lUser: Paper + Plan + Design + Config + File spec\lAssistant: Logic analysis\l}", shape=record];
+
+        msg_coding [label="{Coding Messages|System: Expert coder\lUser: Paper + Plan + Design + Config + Previous code + Analysis\lAssistant: Code\l}", shape=record];
+    }
+
+    planning_agent -> msg_planning [style=dotted];
+    analysis_agent -> msg_analysis [style=dotted];
+    coding_agent -> msg_coding [style=dotted];
+
+    // State management
+    subgraph cluster_state {
+        label="State Management (Trajectories)";
+        fillcolor=lightgray;
+        style=filled;
+
+        traj_planning [label="planning_trajectories.json\nFull conversation history", shape=cylinder];
+        traj_analysis [label="{filename}_simple_analysis_trajectories.json\nPer-file conversation", shape=cylinder];
+        traj_coding [label="{filename}_coding_trajectories.json\n(in artifacts)", shape=cylinder];
+    }
+
+    planning_agent -> traj_planning [label="save", style=dashed];
+    analysis_agent -> traj_analysis [label="save", style=dashed];
+    coding_agent -> traj_coding [label="save", style=dashed];
+
+    // LLM Configuration
+    subgraph cluster_llm_config {
+        label="LLM Configuration";
+        fillcolor=yellow;
+        style=filled;
+
+        llm_openai [label="OpenAI Models:\n- o3-mini (reasoning_effort='high')\n- gpt-4o\n- gpt-4"];
+        llm_vllm [label="vLLM Models:\n- DeepSeek-Coder-V2-Lite-Instruct\n- Qwen\n- Custom models"];
+        llm_hf [label="HuggingFace Models:\n- deepseek-r1-14b-cot-math-reasoning-full\n- Any InferenceClient compatible model\n- Provider: featherless-ai, etc."];
+    }
+
+    llm -> llm_openai [style=dotted];
+    llm -> llm_vllm [style=dotted];
+    llm -> llm_hf [style=dotted];
+}

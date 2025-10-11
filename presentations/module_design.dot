@@ -1,0 +1,129 @@
+digraph ModuleDesign {
+    rankdir=TB;
+    node [shape=record, style=filled];
+    edge [fontsize=10];
+
+    // Main modules
+    subgraph cluster_pdf_process {
+        label="0_pdf_process.py";
+        fillcolor=lightblue;
+        style=filled;
+
+        pdf_process [label="{0_pdf_process.py|+ remove_spans(data)\l+ main(args)\l|Cleans PDF JSON\lRemoves metadata\lReduces token count\l}"];
+    }
+
+    subgraph cluster_planning {
+        label="1_planning.py";
+        fillcolor=lightcyan;
+        style=filled;
+
+        planning_module [label="{1_planning.py|+ api_call(msg, gpt_version)\l+ plan_msg: list\l+ file_list_msg: list\l+ task_list_msg: list\l+ config_msg: list\l|Creates implementation plan\lDefines architecture\lBreaks down tasks\lGenerates config\l}"];
+    }
+
+    subgraph cluster_extract_config {
+        label="1.1_extract_config.py";
+        fillcolor=lightcyan;
+        style=filled;
+
+        extract_config_module [label="{1.1_extract_config.py|+ extract YAML from trajectories\l+ save artifacts\l|Parses planning output\lExtracts config.yaml\lSaves human-readable artifacts\l}"];
+    }
+
+    subgraph cluster_analyzing {
+        label="2_analyzing.py";
+        fillcolor=mistyrose;
+        style=filled;
+
+        analyzing_module [label="{2_analyzing.py|+ get_write_msg(todo_file_name, todo_file_desc)\l+ api_call(msg)\l+ analysis_msg: list\l|Iterates through task list\lAnalyzes each file's logic\lProvides implementation guidance\l}"];
+    }
+
+    subgraph cluster_coding {
+        label="3_coding.py";
+        fillcolor=lightgreen;
+        style=filled;
+
+        coding_module [label="{3_coding.py|+ get_write_msg(todo_file_name, detailed_logic_analysis, done_file_lst)\l+ api_call(msg)\l+ code_msg: list\l|Generates actual code\lExtracts from markdown\lSaves to repository\l}"];
+    }
+
+    subgraph cluster_utils {
+        label="utils.py";
+        fillcolor=wheat;
+        style=filled;
+
+        utils_module [label="{utils.py|Data Processing:\l+ extract_planning(trajectories_json_file_path)\l+ content_to_json(data)\l+ content_to_json2(data)\l+ content_to_json3(data)\l+ content_to_json4(data)\l+ extract_code_from_content(content)\l+ extract_code_from_content2(content)\l+ extract_json_from_string(text)\l+ format_json_data(data)\l|\lCost Management:\l+ cal_cost(response_json, model_name)\l+ load_accumulated_cost(accumulated_cost_file)\l+ save_accumulated_cost(accumulated_cost_file, cost)\l+ print_log_cost(completion_json, gpt_version, current_stage, output_dir, total_accumulated_cost)\l|\lFile Operations:\l+ read_all_files(directory, allowed_ext, is_print)\l+ read_python_files(directory)\l|\lToken Counting:\l+ num_tokens_from_messages(messages, model)\l|\lUtility:\l+ print_response(completion_json, is_llm)\l+ get_now_str()\l}"];
+    }
+
+    subgraph cluster_eval {
+        label="eval.py";
+        fillcolor=orange;
+        style=filled;
+
+        eval_module [label="{eval.py|Evaluation Functions:\l+ reference_free_evaluation()\l+ reference_based_evaluation()\l|Model-based evaluation\lCritiques implementations\lAssigns 1-5 scores\lUses o3-mini-high\l}"];
+    }
+
+    // LLM Client Factory
+    subgraph cluster_llm_client {
+        label="LLM Client Factory";
+        fillcolor=lightyellow;
+        style=filled;
+
+        llm_client_module [label="{llm_client.py|+ BaseLLMClient (ABC)\l+ OpenAIClient\l+ VLLMClient\l+ HuggingFaceClient\l+ create_llm_client()\l|Unified abstraction\lfor multiple LLM backends\l}"];
+    }
+
+    // LLM variants
+    subgraph cluster_llm_variants {
+        label="LLM Variants";
+        fillcolor=lavender;
+        style=filled;
+
+        planning_llm [label="{1_planning_llm.py|vLLM version\lof planning agent\l}"];
+        analyzing_llm [label="{2_analyzing_llm.py|vLLM version\lof analysis agent\l}"];
+        coding_llm [label="{3_coding_llm.py|vLLM version\lof coding agent\l}"];
+
+        planning_hf [label="{1_planning_hf.py|HuggingFace version\lof planning agent\l}"];
+        analyzing_hf [label="{2_analyzing_hf.py|HuggingFace version\lof analysis agent\l}"];
+        coding_hf [label="{3_coding_hf.py|HuggingFace version\lof coding agent\l}"];
+    }
+
+    // Dependencies between modules
+    planning_module -> utils_module [label="uses", style=dashed];
+    extract_config_module -> utils_module [label="uses", style=dashed];
+    analyzing_module -> utils_module [label="uses", style=dashed];
+    coding_module -> utils_module [label="uses", style=dashed];
+    eval_module -> utils_module [label="uses", style=dashed];
+
+    pdf_process -> planning_module [label="cleaned JSON"];
+    planning_module -> extract_config_module [label="trajectories"];
+    extract_config_module -> analyzing_module [label="config + plan"];
+    analyzing_module -> coding_module [label="logic analysis"];
+    coding_module -> eval_module [label="generated repo", style=dotted];
+
+    planning_llm -> utils_module [label="uses", style=dashed];
+    analyzing_llm -> utils_module [label="uses", style=dashed];
+    coding_llm -> utils_module [label="uses", style=dashed];
+
+    planning_hf -> llm_client_module [label="uses", style=dashed];
+    analyzing_hf -> llm_client_module [label="uses", style=dashed];
+    coding_hf -> llm_client_module [label="uses", style=dashed];
+
+    planning_hf -> utils_module [label="uses", style=dashed];
+    analyzing_hf -> utils_module [label="uses", style=dashed];
+    coding_hf -> utils_module [label="uses", style=dashed];
+
+    // External dependencies
+    openai_api [label="OpenAI API\n(o3-mini, GPT-4)", shape=ellipse, fillcolor=yellow];
+    vllm_api [label="vLLM\n(DeepSeek, etc.)", shape=ellipse, fillcolor=yellow];
+    hf_api [label="HuggingFace API\n(InferenceClient)", shape=ellipse, fillcolor=yellow];
+
+    planning_module -> openai_api [label="API calls"];
+    analyzing_module -> openai_api [label="API calls"];
+    coding_module -> openai_api [label="API calls"];
+    eval_module -> openai_api [label="API calls"];
+
+    planning_llm -> vllm_api [label="API calls"];
+    analyzing_llm -> vllm_api [label="API calls"];
+    coding_llm -> vllm_api [label="API calls"];
+
+    llm_client_module -> openai_api [label="OpenAIClient"];
+    llm_client_module -> vllm_api [label="VLLMClient"];
+    llm_client_module -> hf_api [label="HuggingFaceClient"];
+}

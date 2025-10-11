@@ -1,0 +1,147 @@
+digraph DataFlow {
+    rankdir=TB;
+    node [shape=box, style=filled, fillcolor=lightblue];
+    edge [fontsize=10];
+
+    // Input nodes
+    paper_pdf [label="Research Paper\n(PDF)", shape=ellipse, fillcolor=lightgreen];
+    paper_json [label="Paper JSON\n(from s2orc-doc2json)", shape=ellipse, fillcolor=lightgreen];
+    paper_latex [label="Paper LaTeX\n(source)", shape=ellipse, fillcolor=lightgreen];
+
+    // Stage 0: Preprocessing
+    subgraph cluster_0 {
+        label="Stage 0: PDF Processing";
+        fillcolor=lightyellow;
+        style=filled;
+
+        pdf_process [label="0_pdf_process.py\nRemove metadata\nReduce tokens"];
+        cleaned_json [label="Cleaned JSON\n(no citations/refs)", shape=note, fillcolor=wheat];
+    }
+
+    // Stage 1: Planning
+    subgraph cluster_1 {
+        label="Stage 1: Planning";
+        fillcolor=lightcyan;
+        style=filled;
+
+        planning [label="1_planning.py\nLLM Planning Agent"];
+
+        plan1 [label="Overall Plan", shape=note, fillcolor=wheat];
+        plan2 [label="Architecture Design\n(file list, diagrams)", shape=note, fillcolor=wheat];
+        plan3 [label="Logic Design\n(task list, dependencies)", shape=note, fillcolor=wheat];
+        plan4 [label="Config Generation\n(hyperparameters)", shape=note, fillcolor=wheat];
+
+        planning_traj [label="planning_trajectories.json", shape=cylinder, fillcolor=lightyellow];
+        planning_resp [label="planning_response.json", shape=cylinder, fillcolor=lightyellow];
+    }
+
+    // Stage 1.1: Config Extraction
+    subgraph cluster_1_1 {
+        label="Stage 1.1: Config Extraction";
+        fillcolor=lightcyan;
+        style=filled;
+
+        extract_config [label="1.1_extract_config.py\nExtract YAML from trajectories"];
+        config_yaml [label="planning_config.yaml", shape=cylinder, fillcolor=lightyellow];
+        planning_artifacts [label="planning_artifacts/\n- overall_plan.txt\n- arch_design.txt\n- logic_design.txt\n- config.yaml", shape=folder, fillcolor=wheat];
+    }
+
+    // Stage 2: Analysis
+    subgraph cluster_2 {
+        label="Stage 2: Analysis";
+        fillcolor=mistyrose;
+        style=filled;
+
+        analyzing [label="2_analyzing.py\nLLM Analysis Agent\n(per file)"];
+
+        analysis_loop [label="For each file:\n- Send context\n- Get logic analysis", shape=diamond, fillcolor=pink];
+
+        analysis_files [label="{filename}_simple_analysis_response.json\n(for each file)", shape=cylinder, fillcolor=lightyellow];
+        analyzing_artifacts [label="analyzing_artifacts/\n{filename}_simple_analysis.txt", shape=folder, fillcolor=wheat];
+    }
+
+    // Stage 3: Coding
+    subgraph cluster_3 {
+        label="Stage 3: Coding";
+        fillcolor=lightgreen;
+        style=filled;
+
+        coding [label="3_coding.py\nLLM Coding Agent\n(per file)"];
+
+        coding_loop [label="For each file:\n- Send full context\n- Generate code\n- Extract from markdown", shape=diamond, fillcolor=lightgreen];
+
+        code_files [label="Python Files\n(.py)", shape=note, fillcolor=wheat];
+        coding_artifacts [label="coding_artifacts/\n{filename}_coding.txt", shape=folder, fillcolor=wheat];
+    }
+
+    // Output
+    final_repo [label="Output Repository\n{paper_name}_repo/\n- config.yaml\n- main.py\n- model.py\n- dataset_loader.py\n- trainer.py\n- evaluation.py\n- ...", shape=folder, fillcolor=lightgreen];
+
+    // Cost tracking
+    cost_info [label="cost_info.log\naccumulated_cost.json", shape=cylinder, fillcolor=orange];
+
+    // Data flow connections
+    paper_pdf -> paper_json [label="s2orc-doc2json\nconversion"];
+    paper_json -> pdf_process;
+    pdf_process -> cleaned_json;
+
+    paper_latex -> planning [label="OR"];
+    cleaned_json -> planning;
+
+    planning -> plan1 [label="Step 1"];
+    plan1 -> plan2 [label="Step 2"];
+    plan2 -> plan3 [label="Step 3"];
+    plan3 -> plan4 [label="Step 4"];
+
+    plan1 -> planning_traj;
+    plan2 -> planning_traj;
+    plan3 -> planning_traj;
+    plan4 -> planning_traj;
+
+    planning -> planning_resp;
+
+    planning_traj -> extract_config;
+    extract_config -> config_yaml;
+    extract_config -> planning_artifacts;
+
+    cleaned_json -> analyzing;
+    planning_traj -> analyzing [label="plan context"];
+    config_yaml -> analyzing [label="config"];
+
+    analyzing -> analysis_loop;
+    analysis_loop -> analysis_files;
+    analysis_loop -> analyzing_artifacts;
+
+    cleaned_json -> coding;
+    planning_traj -> coding [label="plan context"];
+    config_yaml -> coding [label="config"];
+    analysis_files -> coding [label="logic analysis"];
+
+    coding -> coding_loop;
+    coding_loop -> code_files [label="iterative\n(dependency order)"];
+    code_files -> coding_loop [label="previously\ngenerated files"];
+
+    coding_loop -> coding_artifacts;
+    code_files -> final_repo;
+    config_yaml -> final_repo [label="copy"];
+
+    // Cost tracking connections
+    planning -> cost_info [style=dashed, color=red, label="track"];
+    analyzing -> cost_info [style=dashed, color=red, label="track"];
+    coding -> cost_info [style=dashed, color=red, label="track"];
+
+    // Legend
+    subgraph cluster_legend {
+        label="Legend";
+        fillcolor=white;
+        style=filled;
+
+        leg1 [label="Input/Output", shape=ellipse, fillcolor=lightgreen];
+        leg2 [label="Process", shape=box, fillcolor=lightblue];
+        leg3 [label="Artifact/File", shape=note, fillcolor=wheat];
+        leg4 [label="Storage", shape=cylinder, fillcolor=lightyellow];
+        leg5 [label="Decision/Loop", shape=diamond, fillcolor=pink];
+
+        leg1 -> leg2 -> leg3 -> leg4 -> leg5 [style=invis];
+    }
+}

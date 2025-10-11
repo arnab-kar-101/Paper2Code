@@ -1,0 +1,121 @@
+digraph ExecutionPipeline {
+    rankdir=LR;
+    node [shape=box, style=filled, fillcolor=lightblue];
+    edge [fontsize=10];
+
+    // Entry points
+    start [label="START", shape=ellipse, fillcolor=lightgreen];
+
+    subgraph cluster_entry {
+        label="Entry Points";
+        fillcolor=lightyellow;
+        style=filled;
+
+        run_sh [label="run.sh\n(OpenAI API)\nJSON input"];
+        run_latex_sh [label="run_latex.sh\n(OpenAI API)\nLaTeX input"];
+        run_llm_sh [label="run_llm.sh\n(vLLM)\nJSON input"];
+        run_latex_llm_sh [label="run_latex_llm.sh\n(vLLM)\nLaTeX input"];
+    }
+
+    // Stage 0
+    stage0 [label="Stage 0\nPDF Processing\n0_pdf_process.py", fillcolor=wheat];
+
+    // Stage 1
+    stage1 [label="Stage 1\nPlanning\n1_planning.py\n1_planning_llm.py", fillcolor=lightcyan];
+
+    // Stage 1.1
+    stage1_1 [label="Stage 1.1\nConfig Extraction\n1.1_extract_config.py", fillcolor=lightcyan];
+
+    // Stage 2
+    stage2 [label="Stage 2\nAnalysis\n2_analyzing.py\n2_analyzing_llm.py", fillcolor=mistyrose];
+
+    // Stage 3
+    stage3 [label="Stage 3\nCoding\n3_coding.py\n3_coding_llm.py", fillcolor=lightgreen];
+
+    // Output
+    output [label="Output Repository\n{paper_name}_repo/", shape=folder, fillcolor=orange];
+
+    end [label="END", shape=ellipse, fillcolor=lightgreen];
+
+    // Flow
+    start -> run_sh;
+    start -> run_latex_sh;
+    start -> run_llm_sh;
+    start -> run_latex_llm_sh;
+
+    run_sh -> stage0 [label="JSON path"];
+    run_latex_sh -> stage1 [label="LaTeX path\n(skip stage 0)"];
+    run_llm_sh -> stage0 [label="JSON path"];
+    run_latex_llm_sh -> stage1 [label="LaTeX path\n(skip stage 0)"];
+
+    stage0 -> stage1 [label="cleaned JSON"];
+    stage1 -> stage1_1 [label="trajectories"];
+    stage1_1 -> stage2 [label="config.yaml\nplan artifacts"];
+    stage2 -> stage3 [label="logic analysis\nper file"];
+    stage3 -> output [label="generated code"];
+    output -> end;
+
+    // Loop detail for Stage 2
+    subgraph cluster_stage2_detail {
+        label="Stage 2 Detail: Analysis Loop";
+        fillcolor=mistyrose;
+        style=filled;
+
+        s2_start [label="Read task list", shape=ellipse];
+        s2_loop [label="For each file", shape=diamond];
+        s2_analyze [label="Generate logic analysis\n(LLM call)"];
+        s2_save [label="Save analysis"];
+        s2_next [label="Next file?", shape=diamond];
+        s2_end [label="Done", shape=ellipse];
+
+        s2_start -> s2_loop;
+        s2_loop -> s2_analyze [label="yes"];
+        s2_analyze -> s2_save;
+        s2_save -> s2_next;
+        s2_next -> s2_loop [label="yes"];
+        s2_next -> s2_end [label="no"];
+    }
+
+    // Loop detail for Stage 3
+    subgraph cluster_stage3_detail {
+        label="Stage 3 Detail: Coding Loop";
+        fillcolor=lightgreen;
+        style=filled;
+
+        s3_start [label="Read task list", shape=ellipse];
+        s3_loop [label="For each file\n(dependency order)", shape=diamond];
+        s3_context [label="Gather context:\n- Paper\n- Plan\n- Config\n- Analysis\n- Previous code"];
+        s3_generate [label="Generate code\n(LLM call)"];
+        s3_extract [label="Extract from\nmarkdown"];
+        s3_save [label="Save to repo"];
+        s3_next [label="Next file?", shape=diamond];
+        s3_end [label="Done", shape=ellipse];
+
+        s3_start -> s3_loop;
+        s3_loop -> s3_context [label="yes"];
+        s3_context -> s3_generate;
+        s3_generate -> s3_extract;
+        s3_extract -> s3_save;
+        s3_save -> s3_next;
+        s3_next -> s3_loop [label="yes\n(adds to context)"];
+        s3_next -> s3_end [label="no"];
+    }
+
+    // Cost tracking parallel process
+    subgraph cluster_cost {
+        label="Cost Tracking (Parallel)";
+        fillcolor=orange;
+        style=filled;
+
+        cost_init [label="Initialize\naccumulated_cost = 0"];
+        cost_track [label="After each LLM call:\n- Calculate tokens\n- Calculate cost\n- Accumulate\n- Log to file"];
+        cost_save [label="Save final cost"];
+
+        cost_init -> cost_track;
+        cost_track -> cost_save;
+    }
+
+    stage1 -> cost_track [style=dashed, color=red];
+    stage2 -> cost_track [style=dashed, color=red];
+    stage3 -> cost_track [style=dashed, color=red];
+}
