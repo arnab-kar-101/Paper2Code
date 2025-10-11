@@ -1,0 +1,107 @@
+digraph QuantDSL_Workflow {
+    rankdir=TB;
+    node [shape=box, style=filled, fontname="Arial"];
+    edge [fontname="Arial"];
+
+    // Define color scheme
+    node [fillcolor="#E8F4F8"];
+
+    // Input
+    input [label="Input Context\ndata_context/quantDSL.md", shape=folder, fillcolor="#FFE6CC"];
+
+    // Step 1: Context Preparation
+    prepare [label="Step 1: Context Preparation\n0_quantdsl_prepare.py", fillcolor="#D5E8D4"];
+    context_json [label="quantdsl_context.json", shape=note, fillcolor="#FFF2CC"];
+
+    // Step 2: Planning Phase
+    planning [label="Step 2: Planning Phase\n1_planning_hf.py", fillcolor="#D5E8D4"];
+    extract_config [label="Extract Configuration\n1.1_extract_config.py", fillcolor="#D5E8D4"];
+
+    planning_artifacts [label="planning_artifacts/\n- Overall Plan\n- Architecture Design\n- Logic Design\n- Config Template", shape=folder, fillcolor="#FFF2CC"];
+    config_yaml [label="config.yaml", shape=note, fillcolor="#FFF2CC"];
+
+    // Step 3: Analysis Phase
+    analysis [label="Step 3: Analysis Phase\n2_analyzing_hf.py", fillcolor="#D5E8D4"];
+    analyzing_artifacts [label="analyzing_artifacts/\n- 8 Module Analyses\n- Type Requirements\n- Import Mappings", shape=folder, fillcolor="#FFF2CC"];
+
+    // Step 4: Code Generation Phase
+    coding [label="Step 4: Code Generation\n3_coding_hf.py", fillcolor="#D5E8D4"];
+
+    // Final Output Repository
+    final_repo [label="QuantDSL_repo/\n- utils.py\n- error_diagnosis.py\n- type_enhancer.py\n- import_mapper.py\n- rust_translator.py\n- swap_scenario.py\n- debugger.py\n- main.py\n- config.yaml", shape=folder, fillcolor="#C9E4CA"];
+
+    // HuggingFace Model
+    hf_model [label="HuggingFace Model\nQwen3-Coder-30B\n(via Nebius)", shape=ellipse, fillcolor="#DAE8FC"];
+
+    // Workflow connections
+    input -> prepare;
+    prepare -> context_json;
+
+    context_json -> planning;
+    hf_model -> planning [style=dashed, label="LLM\nAssistance"];
+    planning -> planning_artifacts;
+    planning_artifacts -> extract_config;
+    extract_config -> config_yaml;
+
+    context_json -> analysis;
+    planning_artifacts -> analysis;
+    hf_model -> analysis [style=dashed, label="LLM\nAssistance"];
+    analysis -> analyzing_artifacts;
+
+    context_json -> coding;
+    planning_artifacts -> coding;
+    analyzing_artifacts -> coding;
+    hf_model -> coding [style=dashed, label="LLM\nAssistance"];
+    coding -> final_repo;
+    config_yaml -> final_repo;
+
+    // Grouping
+    subgraph cluster_preparation {
+        label = "Phase 1: Preparation";
+        style = dashed;
+        color = "#82B366";
+        prepare;
+        context_json;
+    }
+
+    subgraph cluster_planning {
+        label = "Phase 2: Planning";
+        style = dashed;
+        color = "#6C8EBF";
+        planning;
+        extract_config;
+        planning_artifacts;
+        config_yaml;
+    }
+
+    subgraph cluster_analysis {
+        label = "Phase 3: Analysis";
+        style = dashed;
+        color = "#B85450";
+        analysis;
+        analyzing_artifacts;
+    }
+
+    subgraph cluster_coding {
+        label = "Phase 4: Code Generation";
+        style = dashed;
+        color = "#8E44AD";
+        coding;
+        final_repo;
+    }
+
+    // Legend
+    {
+        rank = sink;
+        legend [shape=plaintext, label=<
+            <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+                <tr><td colspan="2"><b>Legend</b></td></tr>
+                <tr><td>Solid Arrow</td><td>Data Flow</td></tr>
+                <tr><td>Dashed Arrow</td><td>LLM Assistance</td></tr>
+                <tr><td>Green Box</td><td>Processing Step</td></tr>
+                <tr><td>Yellow Note</td><td>Artifact/Output</td></tr>
+                <tr><td>Blue Ellipse</td><td>External Service</td></tr>
+            </table>
+        >];
+    }
+}
