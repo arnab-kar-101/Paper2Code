@@ -1,0 +1,155 @@
+digraph QuantDSL_Translation_Strategy {
+    rankdir=TB;
+    node [shape=box, style=filled, fontname="Arial"];
+    edge [fontname="Arial"];
+
+    // Title
+    label = "QuantDSL: Python to Rust Translation Strategy";
+    fontsize = 16;
+    fontname = "Arial Bold";
+
+    // Python Codebase
+    python_code [label="Python Codebase\nQuantDSL\n(Python 3.13)", shape=folder, fillcolor="#FFD966"];
+
+    // Translation Tools Evaluation
+    subgraph cluster_tools_eval {
+        label = "Translation Tools Evaluation";
+        style = filled;
+        fillcolor = "#E1F5FE";
+
+        rustpython [label="RustPython\n✗ Not Selected\n(Interpreter only)", fillcolor="#FFCCCC"];
+        pyo3 [label="PyO3\n✓ Selected\n(Hybrid approach)", fillcolor="#C9E4CA", style="filled,bold"];
+        pytomany [label="PytoMany\n✗ Not Selected\n(Immature)", fillcolor="#FFCCCC"];
+    }
+
+    // Hybrid Architecture
+    subgraph cluster_hybrid {
+        label = "Hybrid PyO3 Architecture";
+        style = filled;
+        fillcolor = "#F3E5F5";
+        color = "#6A1B9A";
+
+        rust_core [label="Rust Core Logic\n• Performance-critical code\n• Memory-safe operations\n• Zero-cost abstractions", fillcolor="#D5E8D4"];
+
+        pyo3_bindings [label="PyO3 Bindings\n• FFI boundary\n• Python↔Rust bridge\n• Type conversions", fillcolor="#9FC5E8"];
+
+        python_deps [label="Python Dependencies\n• Complex libraries\n• Existing functionality\n• Gradual migration", fillcolor="#FFD966"];
+    }
+
+    // Type System
+    subgraph cluster_types {
+        label = "Type Enhancement Strategy";
+        style = filled;
+        fillcolor = "#FFF9E6";
+
+        static_analysis [label="Static Analysis\nmypy, pyright", shape=component, fillcolor="#E1BEE7"];
+        llm_inference [label="LLM Type Inference\nQwen3-Coder", shape=component, fillcolor="#DAE8FC"];
+        manual_review [label="Manual Review\nComplex cases", shape=component, fillcolor="#F6B26B"];
+    }
+
+    // Import Mapping
+    subgraph cluster_imports {
+        label = "Import Mapping Heuristics";
+        style = filled;
+        fillcolor = "#E8F5E9";
+
+        stdlib_map [label="Standard Library\nos → std::fs\nsys → std::env\nre → regex crate", fillcolor="#C9E4CA"];
+
+        numeric_map [label="Numerical Libraries\nnumpy → ndarray\nscipy → nalgebra\npandas → polars", fillcolor="#C9E4CA"];
+
+        custom_map [label="Custom Modules\nInternal modules\n→ Rust modules", fillcolor="#C9E4CA"];
+    }
+
+    // Translation Process
+    subgraph cluster_process {
+        label = "Translation Process";
+        style = filled;
+        fillcolor = "#FCE4EC";
+
+        ast_parse [label="1. Parse Python AST\nExtract structure", fillcolor="#F8BBD0"];
+        type_annotate [label="2. Type Annotation\nAdd full types", fillcolor="#F8BBD0"];
+        rust_codegen [label="3. Rust Code Gen\nTranslate idiomatically", fillcolor="#F8BBD0"];
+        pyo3_gen [label="4. PyO3 Bindings\nGenerate FFI", fillcolor="#F8BBD0"];
+        integration [label="5. Integration\nBuild & Test", fillcolor="#F8BBD0"];
+    }
+
+    // Validation
+    subgraph cluster_validation {
+        label = "Validation Strategy";
+        style = filled;
+        fillcolor = "#E0F2F1";
+
+        unit_tests [label="Unit Tests\nFunction-level", fillcolor="#B2DFDB"];
+        integration_tests [label="Integration Tests\nModule-level", fillcolor="#B2DFDB"];
+        scenario_tests [label="Scenario Tests\nSwap calculations", fillcolor="#B2DFDB"];
+        numerical_compare [label="Numerical Comparison\nTolerance: 1e-10", fillcolor="#B2DFDB"];
+    }
+
+    // Output
+    rust_output [label="Rust Codebase\nQuantDSL (Rust)\nwith PyO3 bindings", shape=folder, fillcolor="#C9E4CA", style="filled,bold"];
+
+    // Main workflow
+    python_code -> rustpython [style=dotted];
+    python_code -> pyo3;
+    python_code -> pytomany [style=dotted];
+
+    pyo3 -> rust_core [label="Core translation"];
+    pyo3 -> pyo3_bindings [label="FFI generation"];
+    pyo3 -> python_deps [label="Preserve where needed"];
+
+    // Type enhancement flow
+    python_code -> static_analysis;
+    python_code -> llm_inference;
+    static_analysis -> manual_review;
+    llm_inference -> manual_review;
+
+    // Import mapping flow
+    python_code -> stdlib_map;
+    python_code -> numeric_map;
+    python_code -> custom_map;
+
+    // Translation process flow
+    manual_review -> ast_parse;
+    ast_parse -> type_annotate;
+    type_annotate -> rust_codegen;
+    stdlib_map -> rust_codegen;
+    numeric_map -> rust_codegen;
+    custom_map -> rust_codegen;
+    rust_codegen -> pyo3_gen;
+    pyo3_gen -> integration;
+
+    rust_core -> integration;
+    pyo3_bindings -> integration;
+    python_deps -> integration;
+
+    // Validation flow
+    integration -> unit_tests;
+    unit_tests -> integration_tests;
+    integration_tests -> scenario_tests;
+    scenario_tests -> numerical_compare;
+
+    numerical_compare -> rust_output [label="Validated"];
+
+    // Feedback loops
+    numerical_compare -> rust_codegen [label="Iterate if\ndiscrepancies", style=dashed, color="#E53935"];
+    scenario_tests -> debugger_llm [style=dashed];
+
+    debugger_llm [label="LLM Debugger\nIterative fixes", shape=ellipse, fillcolor="#DAE8FC"];
+    debugger_llm -> rust_codegen [style=dashed, color="#1976D2"];
+
+    // Legend
+    {
+        rank = sink;
+        legend [shape=plaintext, label=<
+            <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+                <tr><td colspan="2"><b>Strategy Legend</b></td></tr>
+                <tr><td>Solid Arrow</td><td>Primary Flow</td></tr>
+                <tr><td>Dashed Arrow</td><td>Feedback/Iteration</td></tr>
+                <tr><td>Dotted Arrow</td><td>Considered but Not Selected</td></tr>
+                <tr><td>Green</td><td>Selected/Validated</td></tr>
+                <tr><td>Red</td><td>Rejected</td></tr>
+                <tr><td>Bold Border</td><td>Key Component</td></tr>
+            </table>
+        >];
+    }
+}
