@@ -1,0 +1,25 @@
+!pip install --upgrade huggingface_hub
+
+import os
+from huggingface_hub import InferenceClient
+
+client = InferenceClient(
+    provider="featherless-ai",
+    api_key=os.environ["HF_TOKEN"],
+)
+
+stream = client.chat.completions.create(
+    model="Jianyuan1/deepseek-r1-14b-cot-math-reasoning-full",
+    messages=[
+        {
+            "role": "user",
+            "content": "Give me code for fibonacci in go"
+        }
+    ],
+    temperature=0.1,
+    top_p=0.8,
+    stream=True,
+)
+
+for chunk in stream:
+    print(chunk.choices[0].delta.content, end="")
