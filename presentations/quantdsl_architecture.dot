@@ -1,0 +1,124 @@
+digraph QuantDSL_Architecture {
+    rankdir=TB;
+    node [shape=box, style=filled, fontname="Arial"];
+    edge [fontname="Arial"];
+
+    // Title
+    label = "QuantDSL Translation Framework Architecture";
+    fontsize = 16;
+    fontname = "Arial Bold";
+
+    // Main Orchestrator
+    main [label="main.py\nPipeline Orchestrator", shape=hexagon, fillcolor="#6C8EBF", fontcolor=white, style="filled,bold"];
+
+    // Core Modules
+    subgraph cluster_core {
+        label = "Core Translation Modules";
+        style = filled;
+        fillcolor = "#E1F5FE";
+        color = "#0277BD";
+
+        utils [label="utils.py\nFile I/O & Commands\n• read_file()\n• write_file()\n• run_command()", fillcolor="#D5E8D4"];
+
+        error_diagnosis [label="error_diagnosis.py\nTest Execution\n• run_tests()\n• parse_errors()\n• capture_stack_trace()", fillcolor="#D5E8D4"];
+
+        type_enhancer [label="type_enhancer.py\nType Inference\n• analyze_types()\n• infer_with_llm()\n• annotate_code()", fillcolor="#D5E8D4"];
+
+        import_mapper [label="import_mapper.py\nImport Analysis\n• inspect_imports()\n• map_to_rust()\n• generate_graph()", fillcolor="#D5E8D4"];
+
+        rust_translator [label="rust_translator.py\nCode Translation\n• parse_ast()\n• translate_to_rust()\n• generate_bindings()", fillcolor="#D5E8D4"];
+
+        swap_scenario [label="swap_scenario.py\nScenario Validation\n• run_python_scenario()\n• run_rust_scenario()\n• compare_outputs()", fillcolor="#D5E8D4"];
+
+        debugger [label="debugger.py\nIterative Debugging\n• analyze_discrepancy()\n• llm_suggest_fix()\n• apply_patch()", fillcolor="#D5E8D4"];
+    }
+
+    // External Components
+    subgraph cluster_external {
+        label = "External Components";
+        style = filled;
+        fillcolor = "#FFF3E0";
+        color = "#E65100";
+
+        quantdsl [label="QuantDSL Codebase\n(Python)", shape=folder, fillcolor="#FFE6CC"];
+        rust_output [label="QuantDSL Rust\n(Generated)", shape=folder, fillcolor="#FFE6CC"];
+        config [label="config.yaml\nConfiguration", shape=note, fillcolor="#FFF2CC"];
+    }
+
+    // LLM Service
+    llm [label="HuggingFace\nInferenceClient\nQwen3-Coder", shape=ellipse, fillcolor="#DAE8FC", style="filled,bold"];
+
+    // Static Analysis Tools
+    subgraph cluster_tools {
+        label = "Analysis Tools";
+        style = filled;
+        fillcolor = "#F3E5F5";
+        color = "#6A1B9A";
+
+        mypy [label="mypy", shape=component, fillcolor="#E1BEE7"];
+        pyright [label="pyright", shape=component, fillcolor="#E1BEE7"];
+        ast_tool [label="ast module", shape=component, fillcolor="#E1BEE7"];
+        inspect_tool [label="inspect module", shape=component, fillcolor="#E1BEE7"];
+    }
+
+    // Workflow connections from main orchestrator
+    main -> error_diagnosis [label="1. Diagnose"];
+    main -> type_enhancer [label="2. Enhance"];
+    main -> import_mapper [label="3. Map"];
+    main -> rust_translator [label="4. Translate"];
+    main -> swap_scenario [label="5. Validate"];
+    main -> debugger [label="6. Debug"];
+
+    // Module dependencies
+    utils -> error_diagnosis [style=dashed, color="#666666"];
+    utils -> type_enhancer [style=dashed, color="#666666"];
+    utils -> import_mapper [style=dashed, color="#666666"];
+    utils -> rust_translator [style=dashed, color="#666666"];
+    utils -> swap_scenario [style=dashed, color="#666666"];
+    utils -> debugger [style=dashed, color="#666666"];
+
+    error_diagnosis -> debugger [label="error traces"];
+    type_enhancer -> rust_translator [label="annotated code"];
+    import_mapper -> rust_translator [label="import mappings"];
+    rust_translator -> swap_scenario [label="rust code"];
+    swap_scenario -> debugger [label="discrepancies"];
+
+    // External interactions
+    error_diagnosis -> quantdsl [label="run tests", dir=both];
+    type_enhancer -> quantdsl [label="analyze"];
+    import_mapper -> quantdsl [label="inspect"];
+    rust_translator -> rust_output [label="generate"];
+    swap_scenario -> rust_output [label="execute"];
+
+    // LLM interactions
+    llm -> type_enhancer [label="infer types", style=dashed, color="#2196F3"];
+    llm -> rust_translator [label="assist translation", style=dashed, color="#2196F3"];
+    llm -> debugger [label="suggest fixes", style=dashed, color="#2196F3"];
+
+    // Tool interactions
+    mypy -> type_enhancer [style=dotted];
+    pyright -> type_enhancer [style=dotted];
+    ast_tool -> import_mapper [style=dotted];
+    ast_tool -> rust_translator [style=dotted];
+    inspect_tool -> import_mapper [style=dotted];
+
+    // Config connections
+    config -> main [label="load"];
+
+    // Data Flow Legend
+    {
+        rank = sink;
+        legend [shape=plaintext, label=<
+            <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+                <tr><td colspan="2"><b>Legend</b></td></tr>
+                <tr><td>Solid Black Arrow</td><td>Control Flow / Data Flow</td></tr>
+                <tr><td>Dashed Gray Arrow</td><td>Utility Dependency</td></tr>
+                <tr><td>Dashed Blue Arrow</td><td>LLM Interaction</td></tr>
+                <tr><td>Dotted Arrow</td><td>Tool Usage</td></tr>
+                <tr><td>Green Box</td><td>Python Module</td></tr>
+                <tr><td>Blue Ellipse</td><td>External Service</td></tr>
+                <tr><td>Purple Component</td><td>Analysis Tool</td></tr>
+            </table>
+        >];
+    }
+}
