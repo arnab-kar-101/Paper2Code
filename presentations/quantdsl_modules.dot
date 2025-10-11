@@ -1,0 +1,99 @@
+digraph QuantDSL_Modules {
+    rankdir=LR;
+    node [shape=record, style=filled, fontname="Arial"];
+    edge [fontname="Arial"];
+
+    // Title
+    label = "QuantDSL Translation Modules - Detailed View";
+    fontsize = 16;
+    fontname = "Arial Bold";
+
+    // Module 1: Utils
+    utils [label="{<mod>utils.py|<desc>File I/O \& Command Utilities|{<f1>read_file(path)|<f2>write_file(path, content)|<f3>run_command(cmd)|<f4>safe_json_load()|<f5>ensure_dir()}}",
+           fillcolor="#D5E8D4"];
+
+    // Module 2: Error Diagnosis
+    error_diag [label="{<mod>error_diagnosis.py|<desc>Test Execution \& Error Analysis|{<f1>discover_tests()|<f2>run_unittest_suite()|<f3>parse_error_output()|<f4>extract_stack_trace()|<f5>categorize_errors()}}",
+                fillcolor="#FFD966"];
+
+    // Module 3: Type Enhancer
+    type_enh [label="{<mod>type_enhancer.py|<desc>LLM-Assisted Type Inference|{<f1>scan_for_untyped()|<f2>run_mypy_analysis()|<f3>infer_types_llm()|<f4>apply_annotations()|<f5>validate_types()}}",
+              fillcolor="#9FC5E8"];
+
+    // Module 4: Import Mapper
+    import_map [label="{<mod>import_mapper.py|<desc>Python→Rust Import Mapping|{<f1>inspect_module_imports()|<f2>build_dependency_graph()|<f3>map_stdlib_to_rust()|<f4>map_thirdparty_crates()|<f5>generate_cargo_toml()}}",
+                fillcolor="#B4A7D6"];
+
+    // Module 5: Rust Translator
+    rust_trans [label="{<mod>rust_translator.py|<desc>Core Translation Logic|{<f1>parse_python_ast()|<f2>translate_classes()|<f3>translate_functions()|<f4>generate_pyo3_bindings()|<f5>write_rust_module()}}",
+                fillcolor="#E06666"];
+
+    // Module 6: Swap Scenario
+    swap_scen [label="{<mod>swap_scenario.py|<desc>Financial Scenario Validation|{<f1>define_swap_params()|<f2>run_python_calculation()|<f3>run_rust_calculation()|<f4>compare_results()|<f5>report_discrepancies()}}",
+               fillcolor="#76A5AF"];
+
+    // Module 7: Debugger
+    debugger [label="{<mod>debugger.py|<desc>LLM-Assisted Debugging|{<f1>capture_runtime_error()|<f2>analyze_with_llm()|<f3>generate_patch()|<f4>apply_patch_iterative()|<f5>validate_fix()}}",
+              fillcolor="#F6B26B"];
+
+    // Module 8: Main Pipeline
+    main [label="{<mod>main.py|<desc>Pipeline Orchestration|{<f1>load_config()|<f2>initialize_pipeline()|<f3>execute_phases()|<f4>coordinate_modules()|<f5>generate_report()}}",
+          fillcolor="#6FA8DC", fontcolor=white, style="filled,bold"];
+
+    // Data flows between modules
+    main:f4 -> error_diag:mod [label="Phase 1"];
+    main:f4 -> type_enh:mod [label="Phase 2"];
+    main:f4 -> import_map:mod [label="Phase 3"];
+    main:f4 -> rust_trans:mod [label="Phase 4"];
+    main:f4 -> swap_scen:mod [label="Phase 5"];
+    main:f4 -> debugger:mod [label="Phase 6"];
+
+    // Inter-module dependencies
+    utils:f1 -> error_diag:f1 [style=dashed, color="#999999"];
+    utils:f2 -> type_enh:f4 [style=dashed, color="#999999"];
+    utils:f2 -> rust_trans:f5 [style=dashed, color="#999999"];
+
+    error_diag:f4 -> debugger:f1 [label="stack traces"];
+    type_enh:f4 -> rust_trans:f1 [label="typed AST"];
+    import_map:f5 -> rust_trans:f5 [label="cargo config"];
+    rust_trans:f5 -> swap_scen:f3 [label="rust binary"];
+    swap_scen:f5 -> debugger:f1 [label="errors"];
+
+    // Subgraphs for logical grouping
+    subgraph cluster_diagnosis {
+        label = "Diagnosis & Analysis";
+        style = filled;
+        fillcolor = "#FFF9E6";
+        error_diag;
+        type_enh;
+    }
+
+    subgraph cluster_translation {
+        label = "Translation";
+        style = filled;
+        fillcolor = "#E6F2FF";
+        import_map;
+        rust_trans;
+    }
+
+    subgraph cluster_validation {
+        label = "Validation & Debugging";
+        style = filled;
+        fillcolor = "#FFE6F0";
+        swap_scen;
+        debugger;
+    }
+
+    // Legend
+    {
+        rank = sink;
+        legend [shape=plaintext, label=<
+            <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+                <tr><td colspan="2"><b>Module Interaction Legend</b></td></tr>
+                <tr><td>Solid Arrow</td><td>Phase Execution / Data Flow</td></tr>
+                <tr><td>Dashed Arrow</td><td>Utility Dependency</td></tr>
+                <tr><td>Each Module</td><td>Shows key functions</td></tr>
+            </table>
+        >];
+    }
+}
